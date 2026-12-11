@@ -1,4 +1,4 @@
-<h1 align="center">Voice Studio</h1>
+<p align="center"><img src="assets/banner.png" alt="Voice Studio: your own ElevenLabs on your PC" width="100%"></p>
 
 <p align="center">
   <b>Your own ElevenLabs, running on your PC.</b><br>
