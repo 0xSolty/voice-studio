@@ -72,6 +72,38 @@ On an NVIDIA card, check `python -c "import torch; print(torch.cuda.is_available
 - **First click is slow:** the models load on first use. After that it's much faster.
 - **Install failed:** open an issue and paste the red text from the installer.
 
+## FAQ
+
+**Is it really free?**
+Yes. Everything is open source and runs on your own hardware. No account, no API keys, no subscription.
+
+**Does it work without internet?**
+After `install.bat` has downloaded the models once, yes. Recording, translation and voice generation all run offline.
+
+**How good is the clone?**
+Close enough that people who know you will recognise it, especially with a clean 10-second recording. It's not studio-perfect, and accents can drift a little in some languages.
+
+**Can I use it for YouTube, TikTok or podcasts?**
+Yes, the code and the models are MIT licensed. Use your own voice, and keep the watermark in.
+
+**Is cloning someone else's voice allowed?**
+Only with their permission. Using someone's voice without consent can be illegal where you live, and it's against the rules of this project.
+
+**Which languages?**
+English, Chinese, Spanish, Polish, German, French, Italian, Portuguese, Japanese, Korean, Russian, Turkish, Dutch, Swedish, Danish, Finnish, Norwegian, Greek, Hebrew, Hindi, Arabic, Malay and Swahili.
+
+## Roadmap
+
+- [x] Voice clone from a 10-second recording in the browser
+- [x] Speak → translate → hear it in your voice, 23 languages
+- [x] One-click install on Windows
+- [ ] Dub a whole video: drop an MP4, get it back in another language
+- [ ] Several saved voices, switch between them
+- [ ] Local API, so other apps and agents can talk in your voice
+- [ ] Faster CPU mode
+
+Ideas and pull requests are welcome.
+
 ## Built on
 
 - [resemble-ai/chatterbox](https://github.com/resemble-ai/chatterbox): voice cloning TTS, 23 languages, MIT
