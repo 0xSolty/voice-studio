@@ -1,55 +1,89 @@
-# Voice Studio
+<h1 align="center">Voice Studio</h1>
 
-Your own ElevenLabs, running on your PC. Clone your voice from 5 seconds of audio, talk in English and hear it back in 23 languages, in your voice. No credits, no monthly cap, nothing gets uploaded.
+<p align="center">
+  <b>Your own ElevenLabs, running on your PC.</b><br>
+  Clone your voice from 10 seconds of audio. Talk in English, hear it back in 23 languages, in your voice.<br>
+  No account. No credits. Nothing leaves your machine.
+</p>
 
-Built with Claude Code on top of 3 free open-source projects:
+<p align="center">
+  <img alt="Python 3.11" src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-green">
+  <img alt="Runs locally" src="https://img.shields.io/badge/runs-100%25%20local-ff7a45">
+  <img alt="Built with Claude Code" src="https://img.shields.io/badge/built%20with-Claude%20Code-d97757">
+</p>
 
-- [resemble-ai/chatterbox](https://github.com/resemble-ai/chatterbox): voice cloning text-to-speech, 23 languages, MIT
-- [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp): speech to text (via `pywhispercpp`)
-- [argosopentech/argos-translate](https://github.com/argosopentech/argos-translate): offline translation
+---
 
 ## What it does
 
-1. Click the mic and talk (or type).
-2. whisper.cpp writes down what you said.
-3. Argos translates it to the language you pick.
-4. Chatterbox reads it back in your voice, with an emotion slider from flat to dramatic.
+1. **Record your voice once.** Hit the button, read anything for 10 seconds. That clip is your whole clone.
+2. **Talk or type.** whisper.cpp writes down what you said.
+3. **Pick a language.** Argos translates it offline.
+4. **Hear yourself.** Chatterbox speaks it in your voice, with an emotion slider from flat to dramatic.
 
-Every clip is saved to `out/` and carries Chatterbox's built-in PerTh watermark, so it can be identified as AI-generated.
+Every clip is saved to `out/` and carries Chatterbox's built-in PerTh watermark, so it can always be identified as AI-generated.
 
-## Install
+## vs ElevenLabs
 
-You need **Python 3.11** and **ffmpeg**. An NVIDIA GPU makes it fast; it also runs on CPU and Apple Silicon, just slower.
+| | ElevenLabs Pro | Voice Studio |
+|---|---|---|
+| Price | $99 / month | $0 |
+| Voice clone | yes | yes, from 10 s of audio |
+| Monthly limit | credits | none |
+| Your audio | uploaded to their servers | stays on your PC |
+| Works offline | no | yes, after setup |
+
+ElevenLabs still wins on polish and the very top end of voice quality. Voice Studio wins on price, privacy and limits.
+
+## Quick start
+
+### Windows
+
+1. [Download the ZIP](https://github.com/0xSolty/voice-studio/archive/refs/heads/main.zip) and unzip it.
+2. Double-click **`install.bat`**. It installs Python 3.11 if needed, then everything else. Grab a coffee: the first run downloads a few GB of models.
+3. Double-click **`start.bat`**. The studio opens in your browser.
+
+### macOS / Linux
 
 ```bash
 git clone https://github.com/0xSolty/voice-studio
 cd voice-studio
-python -m venv .venv
-# Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+./install.sh
+./start.sh
 ```
 
-ffmpeg: `winget install ffmpeg` (Windows), `brew install ffmpeg` (macOS), `sudo apt install ffmpeg` (Linux).
+Needs Python 3.11 (`brew install python@3.11` or `sudo apt install python3.11 python3.11-venv`).
 
-GPU (NVIDIA): if `python -c "import torch; print(torch.cuda.is_available())"` prints `False`, install the CUDA build of PyTorch from pytorch.org.
+## Speed
 
-## Your voice
+| Hardware | One short sentence |
+|---|---|
+| NVIDIA GPU | a few seconds |
+| Apple Silicon | around 10 s |
+| CPU only | 10 s to a minute |
 
-Record 5 to 10 seconds of yourself talking normally, in a quiet room, and save it as `voice.wav` in this folder.
+On an NVIDIA card, check `python -c "import torch; print(torch.cuda.is_available())"` inside the `.venv`. If it prints `False`, install the CUDA build of PyTorch from [pytorch.org](https://pytorch.org/get-started/locally/).
 
-## Run
+## Troubleshooting
 
-```bash
-python setup_models.py   # once: downloads translation packs and models (a few GB)
-python app.py            # then open http://localhost:7860
-```
+- **Microphone does nothing:** allow mic access for `localhost` in your browser.
+- **A language is spoken in English:** there is no offline translation pack for it yet. Type the text in that language instead.
+- **First click is slow:** the models load on first use. After that it's much faster.
+- **Install failed:** open an issue and paste the red text from the installer.
+
+## Built on
+
+- [resemble-ai/chatterbox](https://github.com/resemble-ai/chatterbox): voice cloning TTS, 23 languages, MIT
+- [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) via [pywhispercpp](https://github.com/absadiki/pywhispercpp): speech to text
+- [argosopentech/argos-translate](https://github.com/argosopentech/argos-translate): offline translation
+
+All the heavy lifting is done by these projects. This repo is the glue and the UI, built with Claude Code.
 
 ## Rules
 
-Clone only your own voice, or the voice of someone who said yes. Don't use it to impersonate people.
+Clone only your own voice, or the voice of someone who said yes. Don't use it to impersonate anyone.
 
-## Credits
+## License
 
-All the heavy lifting is done by the projects above. This repo is the glue and the UI.
-
-MIT license.
+MIT. Made by [@0xSolty](https://x.com/0xSolty).

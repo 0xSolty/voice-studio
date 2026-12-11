@@ -12,11 +12,17 @@ body{background:#0b0b0d;color:#e8e8ea;font-family:system-ui,-apple-system,"Segoe
 .card{background:#141418;border:1px solid #2a2a31;border-radius:12px;padding:18px}
 .card h4{font-size:13px;letter-spacing:.12em;color:#8a8a93;margin-bottom:14px;font-weight:600}
 .wide{grid-column:span 2}
+.voice{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.voice .s{font-size:15px;color:#c8c8cf}
+.voice .s b{color:#57d38c}
+.voice .s b.no{color:#ffb4a8}
+.ghost{background:#1e1e24;border:1px solid #3a3a44;color:#e8e8ea;border-radius:9px;padding:10px 16px;font-size:15px;cursor:pointer}
+.ghost.rec{background:#e5484d;border-color:#e5484d;color:#fff}
 .mic{display:flex;align-items:center;gap:18px}
-.btn{width:74px;height:74px;border-radius:50%;background:#e5484d;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(229,72,77,.18);flex:none;transition:transform .1s}
+.btn{width:74px;height:74px;border-radius:50%;background:#e5484d;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(229,72,77,.18);flex:none}
 .btn.rec{animation:pulse 1s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 14px rgba(229,72,77,.28)}}
-canvas{width:100%;display:block}
+canvas{display:block;width:100%}
 #live{height:70px;flex:1;min-width:0;width:auto}
 textarea{width:100%;margin-top:14px;background:#0f0f12;border:1px solid #2a2a31;border-radius:8px;color:#fff;font-size:17px;line-height:1.45;padding:10px 12px;resize:vertical;min-height:86px;font-family:inherit}
 .hint{font-size:13px;color:#7a7a83;margin-top:8px}
@@ -29,115 +35,167 @@ input[type=range]{width:100%;accent-color:#ff7a45}
 .speak{margin-top:18px;width:100%;background:#ff7a45;color:#111;font-weight:800;font-size:20px;padding:16px;border:0;border-radius:10px;cursor:pointer}
 .speak:disabled{opacity:.6;cursor:wait}
 #out{height:150px;margin:6px 0 12px;cursor:pointer}
-.meta{display:flex;justify-content:space-between;font-size:14px;color:#9a9aa3}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#9a9aa3}
 .meta b{color:#57d38c}
 .said{margin-top:10px;font-size:16px;color:#cfcfd6}
-.hist div{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:12px 0;border-bottom:1px solid #222228;color:#c8c8cf;cursor:pointer}
-.hist div:hover{color:#fff}
-.hist div span:last-child{color:#7a7a83;flex:none}
+.hrow{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:12px 0;border-bottom:1px solid #222228;color:#c8c8cf;cursor:pointer}
+.hrow:hover{color:#fff}
+.hrow span:last-child{color:#7a7a83;flex:none}
+.empty{color:#6f6f78;font-size:14px}
 .foot{margin-top:14px;font-size:13px;color:#6f6f78;display:flex;justify-content:space-between}
-.warn{background:#3a1d1d;border:1px solid #6b2b2b;color:#ffb4a8;padding:10px 14px;border-radius:8px;margin-top:16px;display:none}
+.msg{padding:10px 14px;border-radius:8px;margin-top:16px;display:none;font-size:14px}
+.msg.err{background:#3a1d1d;border:1px solid #6b2b2b;color:#ffb4a8}
+.msg.info{background:#1d2a3a;border:1px solid #2b4a6b;color:#a8d1ff}
 @media(max-width:800px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
 </style></head><body>
 <div class="wrap">
- <div class="bar mono"><span class="t">● VOICE STUDIO</span><span id="status">localhost · voice.wav · …</span><span>$0 / month</span></div>
- <div class="warn" id="warn"></div>
+ <div class="bar mono"><span class="t">● VOICE STUDIO</span><span id="status">localhost · …</span><span>$0 / month</span></div>
+ <div class="msg" id="msg"></div>
  <div class="grid">
+  <div class="card wide"><h4>0 · YOUR VOICE</h4>
+   <div class="voice">
+    <div class="s mono" id="voiceS">checking…</div>
+    <button class="ghost mono" id="voiceBtn">● Record my voice (10s)</button>
+   </div>
+   <div class="hint">Read anything out loud in your normal voice, in a quiet room. This 10-second clip is your whole voice clone.</div>
+  </div>
   <div class="card"><h4>1 · SPEAK OR TYPE</h4>
    <div class="mic">
-    <button class="btn" id="micBtn" title="Hold to record (or click to start/stop)">
+    <button class="btn" id="micBtn" title="Click to start, click again to stop">
      <svg width="30" height="40" viewBox="0 0 24 32"><rect x="7" y="2" width="10" height="17" rx="5" fill="#fff"/><path d="M3 15a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none"/><line x1="12" y1="24" x2="12" y2="30" stroke="#fff" stroke-width="2.6"/></svg>
     </button>
     <canvas id="live" width="900" height="140"></canvas>
    </div>
    <textarea id="text" placeholder="Click the mic and talk in English, or type here…"></textarea>
-   <div class="hint">Typed text is read as English and translated to the language you pick.</div>
+   <div class="hint">Your text is read as English and translated to the language you pick.</div>
   </div>
   <div class="card"><h4>2 · LANGUAGE</h4>
    <div class="chips" id="chips"></div>
-   <div class="sl"><div class="t"><span>EMOTION</span><span id="emoV">flat → dramatic</span></div>
+   <div class="sl"><div class="t"><span>EMOTION</span><span id="emoV">natural · 0.50</span></div>
     <input type="range" id="emo" min="0.25" max="2" step="0.05" value="0.5"></div>
    <button class="speak" id="speakBtn">▶ SPEAK IN MY VOICE</button>
   </div>
   <div class="card wide"><h4>3 · OUTPUT · YOUR VOICE</h4>
    <canvas id="out" width="2000" height="300"></canvas>
-   <div class="meta mono"><span id="meta">—</span><span>watermarked · saved to /out</span></div>
+   <div class="meta mono"><span id="meta">—</span><span id="took">watermarked · saved to /out</span></div>
    <div class="said" id="said"></div>
   </div>
-  <div class="card wide hist"><h4>HISTORY</h4><div id="hist" style="display:block;border:0;padding:0;cursor:default"></div></div>
+  <div class="card wide"><h4>HISTORY</h4><div id="hist"></div></div>
  </div>
- <div class="foot mono"><span>chatterbox · whisper.cpp · argos-translate</span><span>nothing uploaded</span></div>
+ <div class="foot mono"><span>chatterbox · whisper.cpp · argos-translate</span><span>nothing leaves your PC</span></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 let LANGS={}, lang='zh', audio=new Audio(), buf=null, raf=null;
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function say(text,kind='info'){const m=$('msg');if(!text){m.style.display='none';return}m.className='msg '+kind;m.textContent=text;m.style.display='block'}
 
-async function init(){
+async function refreshInfo(){
   const i=await fetch('/api/info').then(r=>r.json());
   LANGS=i.langs;
-  $('status').textContent=`localhost:${location.port||80} · ${i.voice}${i.voice_ok?'':' (missing!)'} · ${i.device}`;
-  if(!i.voice_ok){$('warn').style.display='block';$('warn').textContent='No voice.wav found. Record 5–10 seconds of your own voice and save it as voice.wav next to app.py, then restart.';}
+  $('status').textContent=`localhost:${i.port} · ${i.device}`;
+  $('voiceS').innerHTML=i.voice_ok?`<b>✓</b> voice.wav · ${i.voice_seconds}s`:`<b class="no">✗</b> no voice recorded yet`;
+  $('voiceBtn').textContent=i.voice_ok?'↻ Re-record my voice (10s)':'● Record my voice (10s)';
+  return i;
+}
+async function init(){
+  const i=await refreshInfo();
   const order=['en','zh','es','pl','de','fr','ja','ko','it','pt'];
-  const codes=[...order,...Object.keys(LANGS).filter(c=>!order.includes(c))];
-  codes.forEach(c=>{const s=document.createElement('span');s.className='chip mono'+(c===lang?' on':'');s.textContent=c.toUpperCase();s.title=LANGS[c];
+  [...order,...Object.keys(LANGS).filter(c=>!order.includes(c))].forEach(c=>{
+    const s=document.createElement('span');s.className='chip mono'+(c===lang?' on':'');s.textContent=c.toUpperCase();s.title=LANGS[c];
     s.onclick=()=>{lang=c;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));s.classList.add('on')};$('chips').appendChild(s)});
   drawIdle($('live'),'#3a2a2c');drawIdle($('out'),'#2e2e36');loadHist();
+  if(!i.voice_ok) say('Step 1: record 10 seconds of your voice with the button below.');
+  if(i.device==='CPU') $('took').textContent='running on CPU · each clip takes a bit';
 }
-$('emo').oninput=e=>$('emoV').textContent=(+e.target.value<0.6?'flat':+e.target.value<1.2?'natural':'dramatic')+' · '+(+e.target.value).toFixed(2);
+$('emo').oninput=e=>{const v=+e.target.value;$('emoV').textContent=(v<0.45?'flat':v<1.1?'natural':'dramatic')+' · '+v.toFixed(2)};
+function drawIdle(cv,color){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.fillStyle=color;const n=90,w=cv.width/n;for(let i=0;i<n;i++)g.fillRect(i*w+w*.25,cv.height/2-3,w*.5,6)}
 
-function drawIdle(cv,color){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.fillStyle=color;const n=90,w=cv.width/n;for(let i=0;i<n;i++){const h=6;g.fillRect(i*w+w*.25,cv.height/2-h/2,w*.5,h)}}
+// ---- WAV recorder (no ffmpeg needed) ----
+async function startRecorder(targetRate, canvas){
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  const ac=new AudioContext(); const src=ac.createMediaStreamSource(stream);
+  const an=ac.createAnalyser(); an.fftSize=256; src.connect(an);
+  const proc=ac.createScriptProcessor(4096,1,1); const chunks=[];
+  proc.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ac.destination);
+  let live=null;
+  if(canvas){const g=canvas.getContext('2d'),d=new Uint8Array(an.frequencyBinCount);
+    const loop=()=>{an.getByteFrequencyData(d);g.clearRect(0,0,canvas.width,canvas.height);g.fillStyle='#e5484d';const n=46,w=canvas.width/n;
+      for(let i=0;i<n;i++){const v=d[(i*2)%d.length]/255,h=Math.max(8,v*canvas.height*.95);g.beginPath();g.roundRect(i*w+w*.3,canvas.height/2-h/2,w*.4,h,6);g.fill()}
+      live=requestAnimationFrame(loop)};loop()}
+  return {stop:async()=>{
+    cancelAnimationFrame(live); proc.disconnect(); src.disconnect(); stream.getTracks().forEach(t=>t.stop());
+    const rate=ac.sampleRate; await ac.close();
+    let len=chunks.reduce((a,c)=>a+c.length,0), pcm=new Float32Array(len), o=0; chunks.forEach(c=>{pcm.set(c,o);o+=c.length});
+    const outRate=targetRate||rate; if(outRate!==rate) pcm=resample(pcm,rate,outRate);
+    return encodeWav(pcm,outRate);
+  }};
+}
+function resample(data,from,to){const r=from/to,n=Math.floor(data.length/r),out=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i*r,j=Math.floor(x),f=x-j;out[i]=(data[j]||0)*(1-f)+(data[j+1]||0)*f}return out}
+function encodeWav(pcm,rate){const b=new ArrayBuffer(44+pcm.length*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
+  for(let i=0;i<pcm.length;i++){const s=Math.max(-1,Math.min(1,pcm[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  return new Blob([b],{type:'audio/wav'})}
 
-// ---- recording ----
-let rec=null, chunks=[], stream=null, an=null, liveRaf=null;
-$('micBtn').onclick=async()=>{
-  if(rec&&rec.state==='recording'){rec.stop();return}
-  stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const ac=new AudioContext(), src=ac.createMediaStreamSource(stream); an=ac.createAnalyser(); an.fftSize=256; src.connect(an);
-  rec=new MediaRecorder(stream); chunks=[];
-  rec.ondataavailable=e=>chunks.push(e.data);
-  rec.onstop=async()=>{
-    cancelAnimationFrame(liveRaf); stream.getTracks().forEach(t=>t.stop()); $('micBtn').classList.remove('rec'); drawIdle($('live'),'#3a2a2c');
-    const fd=new FormData(); fd.append('audio',new Blob(chunks,{type:'audio/webm'}),'rec.webm');
-    $('text').value='transcribing…';
-    const r=await fetch('/api/transcribe',{method:'POST',body:fd}).then(r=>r.json()).catch(()=>({text:''}));
-    $('text').value=r.text||'';
-  };
-  rec.start(); $('micBtn').classList.add('rec'); liveWave();
+// ---- record reference voice ----
+let voiceRec=null;
+$('voiceBtn').onclick=async()=>{
+  if(voiceRec) return;
+  try{voiceRec=await startRecorder(null,null)}catch(e){say('Microphone blocked. Allow it in the browser and try again.','err');return}
+  $('voiceBtn').classList.add('rec'); let left=10;
+  $('voiceBtn').textContent=`● Recording… ${left}s`;
+  const t=setInterval(async()=>{left--; $('voiceBtn').textContent=`● Recording… ${left}s`;
+    if(left<=0){clearInterval(t); const blob=await voiceRec.stop(); voiceRec=null; $('voiceBtn').classList.remove('rec');
+      const fd=new FormData(); fd.append('audio',blob,'voice.wav');
+      const r=await fetch('/api/voice',{method:'POST',body:fd}); const j=await r.json();
+      if(!r.ok) say(j.detail||'Could not save voice','err'); else say('Voice saved. Now talk or type, pick a language and hit Speak.');
+      refreshInfo()}},1000);
 };
-function liveWave(){const cv=$('live'),g=cv.getContext('2d'),d=new Uint8Array(an.frequencyBinCount);
-  const loop=()=>{an.getByteFrequencyData(d);g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#e5484d';const n=46,w=cv.width/n;
-    for(let i=0;i<n;i++){const v=d[(i*2)%d.length]/255;const h=Math.max(8,v*cv.height*.95);g.beginPath();g.roundRect(i*w+w*.3,cv.height/2-h/2,w*.4,h,6);g.fill()}
-    liveRaf=requestAnimationFrame(loop)};loop()}
 
-// ---- speaking ----
+// ---- dictate ----
+let rec=null;
+$('micBtn').onclick=async()=>{
+  if(rec){const r=rec; rec=null; $('micBtn').classList.remove('rec'); drawIdle($('live'),'#3a2a2c');
+    const blob=await r.stop(); const fd=new FormData(); fd.append('audio',blob,'rec.wav');
+    $('text').value='transcribing… (first time loads the speech model)';
+    const res=await fetch('/api/transcribe',{method:'POST',body:fd}); const j=await res.json().catch(()=>({}));
+    $('text').value=res.ok?(j.text||''):''; if(!res.ok) say(j.detail||'Transcription failed','err'); return}
+  try{rec=await startRecorder(16000,$('live'))}catch(e){say('Microphone blocked. Allow it in the browser and try again.','err');return}
+  $('micBtn').classList.add('rec');
+};
+
+// ---- speak ----
 $('speakBtn').onclick=async()=>{
-  const text=$('text').value.trim(); if(!text) return;
-  $('speakBtn').disabled=true; $('speakBtn').textContent='generating…';
+  const text=$('text').value.trim(); if(!text){say('Type something or use the mic first.','err');return}
+  say(''); $('speakBtn').disabled=true; $('speakBtn').textContent='generating… (first time loads the voice model)';
   const fd=new FormData(); fd.append('text',text); fd.append('lang',lang); fd.append('source','en'); fd.append('emotion',$('emo').value);
-  try{
-    const r=await fetch('/api/speak',{method:'POST',body:fd}); const j=await r.json();
+  try{const r=await fetch('/api/speak',{method:'POST',body:fd}); const j=await r.json();
     if(!r.ok) throw new Error(j.detail||'error');
-    await play(j); loadHist();
-  }catch(e){$('warn').style.display='block';$('warn').textContent=e.message}
+    $('took').textContent=`generated in ${j.took}s · watermarked · saved to /out`; await play(j); loadHist();
+  }catch(e){say(e.message,'err')}
   $('speakBtn').disabled=false; $('speakBtn').textContent='▶ SPEAK IN MY VOICE';
 };
 async function play(item){
-  const url='/out/'+item.file;
-  const ab=await fetch(url).then(r=>r.arrayBuffer());
-  buf=await new AudioContext().decodeAudioData(ab.slice(0));
+  const url='/out/'+item.file, ab=await fetch(url).then(r=>r.arrayBuffer());
+  const ctx=new AudioContext(); buf=await ctx.decodeAudioData(ab.slice(0)); ctx.close();
   $('said').textContent=(item.translated?`"${item.source_text}" → `:'')+item.text;
   audio.src=url; audio.play(); cancelAnimationFrame(raf);
   const loop=()=>{drawOut(audio.currentTime/(buf.duration||1));$('meta').innerHTML=`<b>▶ ${fmt(audio.currentTime)}</b> / ${fmt(buf.duration)} · ${LANGS[item.lang]} · my voice`;if(!audio.paused)raf=requestAnimationFrame(loop)};
-  audio.onplay=loop; loop();
+  audio.onplay=loop; audio.onended=()=>drawOut(1); loop();
 }
-function drawOut(p){const cv=$('out'),g=cv.getContext('2d'),data=buf.getChannelData(0),n=170,step=Math.floor(data.length/n),w=cv.width/n;g.clearRect(0,0,cv.width,cv.height);
-  for(let i=0;i<n;i++){let m=0;for(let j=0;j<step;j+=16)m=Math.max(m,Math.abs(data[i*step+j]||0));const h=Math.max(6,m*cv.height*.95);g.fillStyle=i/n<=p?'#57d38c':'#4b4b55';g.beginPath();g.roundRect(i*w+w*.25,cv.height/2-h/2,w*.5,h,4);g.fill()}}
+function drawOut(p){const cv=$('out'),g=cv.getContext('2d'),data=buf.getChannelData(0),n=170,step=Math.max(1,Math.floor(data.length/n)),w=cv.width/n;g.clearRect(0,0,cv.width,cv.height);
+  let peak=0.0001; for(let i=0;i<data.length;i+=64) peak=Math.max(peak,Math.abs(data[i]));
+  for(let i=0;i<n;i++){let m=0;for(let j=0;j<step;j+=16)m=Math.max(m,Math.abs(data[i*step+j]||0));const h=Math.max(6,(m/peak)*cv.height*.92);
+    g.fillStyle=i/n<=p?'#57d38c':'#4b4b55';g.beginPath();g.roundRect(i*w+w*.25,cv.height/2-h/2,w*.5,h,4);g.fill()}}
 $('out').onclick=e=>{if(!buf)return;const r=$('out').getBoundingClientRect();audio.currentTime=(e.clientX-r.left)/r.width*buf.duration;audio.play()};
-const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 
 async function loadHist(){const h=await fetch('/api/history').then(r=>r.json());$('hist').innerHTML='';
-  h.forEach(it=>{const d=document.createElement('div');d.className='mono';d.innerHTML=`<span>${it.lang.toUpperCase()} · "${esc(it.text.slice(0,60))}${it.text.length>60?'…':''}"</span><span>${fmt(it.seconds)}</span>`;d.onclick=()=>play(it);$('hist').appendChild(d)})}
-const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  if(!h.length){$('hist').innerHTML='<div class="empty mono">your clips will show up here</div>';return}
+  h.forEach(it=>{const d=document.createElement('div');d.className='hrow mono';d.innerHTML=`<span>${it.lang.toUpperCase()} · "${esc(it.text.slice(0,60))}${it.text.length>60?'…':''}"</span><span>${fmt(it.seconds)}</span>`;d.onclick=()=>play(it);$('hist').appendChild(d)})}
 init();
 </script>
 </body></html>
