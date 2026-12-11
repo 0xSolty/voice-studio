@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice Studio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0b0d;color:#e8e8ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 26px}
+.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+.bar{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#9a9aa3;border-bottom:1px solid #26262b;padding-bottom:12px}
+.bar .t{color:#ff7a45;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.card{background:#141418;border:1px solid #2a2a31;border-radius:12px;padding:18px}
+.card h4{font-size:13px;letter-spacing:.12em;color:#8a8a93;margin-bottom:14px;font-weight:600}
+.wide{grid-column:span 2}
+.mic{display:flex;align-items:center;gap:18px}
+.btn{width:74px;height:74px;border-radius:50%;background:#e5484d;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px rgba(229,72,77,.18);flex:none;transition:transform .1s}
+.btn.rec{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(229,72,77,.28)}}
+canvas{width:100%;display:block}
+#live{height:70px;flex:1;min-width:0;width:auto}
+textarea{width:100%;margin-top:14px;background:#0f0f12;border:1px solid #2a2a31;border-radius:8px;color:#fff;font-size:17px;line-height:1.45;padding:10px 12px;resize:vertical;min-height:86px;font-family:inherit}
+.hint{font-size:13px;color:#7a7a83;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 11px;border-radius:7px;background:#1e1e24;border:1px solid #2e2e36;color:#b8b8c0;cursor:pointer;font-size:14px}
+.chip.on{background:#ff7a45;color:#111;border-color:#ff7a45;font-weight:700}
+.sl{margin-top:18px}
+.sl .t{display:flex;justify-content:space-between;font-size:13px;color:#8a8a93;margin-bottom:8px}
+input[type=range]{width:100%;accent-color:#ff7a45}
+.speak{margin-top:18px;width:100%;background:#ff7a45;color:#111;font-weight:800;font-size:20px;padding:16px;border:0;border-radius:10px;cursor:pointer}
+.speak:disabled{opacity:.6;cursor:wait}
+#out{height:150px;margin:6px 0 12px;cursor:pointer}
+.meta{display:flex;justify-content:space-between;font-size:14px;color:#9a9aa3}
+.meta b{color:#57d38c}
+.said{margin-top:10px;font-size:16px;color:#cfcfd6}
+.hist div{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:12px 0;border-bottom:1px solid #222228;color:#c8c8cf;cursor:pointer}
+.hist div:hover{color:#fff}
+.hist div span:last-child{color:#7a7a83;flex:none}
+.foot{margin-top:14px;font-size:13px;color:#6f6f78;display:flex;justify-content:space-between}
+.warn{background:#3a1d1d;border:1px solid #6b2b2b;color:#ffb4a8;padding:10px 14px;border-radius:8px;margin-top:16px;display:none}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style></head><body>
+<div class="wrap">
+ <div class="bar mono"><span class="t">● VOICE STUDIO</span><span id="status">localhost · voice.wav · …</span><span>$0 / month</span></div>
+ <div class="warn" id="warn"></div>
+ <div class="grid">
+  <div class="card"><h4>1 · SPEAK OR TYPE</h4>
+   <div class="mic">
+    <button class="btn" id="micBtn" title="Hold to record (or click to start/stop)">
+     <svg width="30" height="40" viewBox="0 0 24 32"><rect x="7" y="2" width="10" height="17" rx="5" fill="#fff"/><path d="M3 15a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none"/><line x1="12" y1="24" x2="12" y2="30" stroke="#fff" stroke-width="2.6"/></svg>
+    </button>
+    <canvas id="live" width="900" height="140"></canvas>
+   </div>
+   <textarea id="text" placeholder="Click the mic and talk in English, or type here…"></textarea>
+   <div class="hint">Typed text is read as English and translated to the language you pick.</div>
+  </div>
+  <div class="card"><h4>2 · LANGUAGE</h4>
+   <div class="chips" id="chips"></div>
+   <div class="sl"><div class="t"><span>EMOTION</span><span id="emoV">flat → dramatic</span></div>
+    <input type="range" id="emo" min="0.25" max="2" step="0.05" value="0.5"></div>
+   <button class="speak" id="speakBtn">▶ SPEAK IN MY VOICE</button>
+  </div>
+  <div class="card wide"><h4>3 · OUTPUT · YOUR VOICE</h4>
+   <canvas id="out" width="2000" height="300"></canvas>
+   <div class="meta mono"><span id="meta">—</span><span>watermarked · saved to /out</span></div>
+   <div class="said" id="said"></div>
+  </div>
+  <div class="card wide hist"><h4>HISTORY</h4><div id="hist" style="display:block;border:0;padding:0;cursor:default"></div></div>
+ </div>
+ <div class="foot mono"><span>chatterbox · whisper.cpp · argos-translate</span><span>nothing uploaded</span></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let LANGS={}, lang='zh', audio=new Audio(), buf=null, raf=null;
+
+async function init(){
+  const i=await fetch('/api/info').then(r=>r.json());
+  LANGS=i.langs;
+  $('status').textContent=`localhost:${location.port||80} · ${i.voice}${i.voice_ok?'':' (missing!)'} · ${i.device}`;
+  if(!i.voice_ok){$('warn').style.display='block';$('warn').textContent='No voice.wav found. Record 5–10 seconds of your own voice and save it as voice.wav next to app.py, then restart.';}
+  const order=['en','zh','es','pl','de','fr','ja','ko','it','pt'];
+  const codes=[...order,...Object.keys(LANGS).filter(c=>!order.includes(c))];
+  codes.forEach(c=>{const s=document.createElement('span');s.className='chip mono'+(c===lang?' on':'');s.textContent=c.toUpperCase();s.title=LANGS[c];
+    s.onclick=()=>{lang=c;document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));s.classList.add('on')};$('chips').appendChild(s)});
+  drawIdle($('live'),'#3a2a2c');drawIdle($('out'),'#2e2e36');loadHist();
+}
+$('emo').oninput=e=>$('emoV').textContent=(+e.target.value<0.6?'flat':+e.target.value<1.2?'natural':'dramatic')+' · '+(+e.target.value).toFixed(2);
+
+function drawIdle(cv,color){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.fillStyle=color;const n=90,w=cv.width/n;for(let i=0;i<n;i++){const h=6;g.fillRect(i*w+w*.25,cv.height/2-h/2,w*.5,h)}}
+
+// ---- recording ----
+let rec=null, chunks=[], stream=null, an=null, liveRaf=null;
+$('micBtn').onclick=async()=>{
+  if(rec&&rec.state==='recording'){rec.stop();return}
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const ac=new AudioContext(), src=ac.createMediaStreamSource(stream); an=ac.createAnalyser(); an.fftSize=256; src.connect(an);
+  rec=new MediaRecorder(stream); chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=async()=>{
+    cancelAnimationFrame(liveRaf); stream.getTracks().forEach(t=>t.stop()); $('micBtn').classList.remove('rec'); drawIdle($('live'),'#3a2a2c');
+    const fd=new FormData(); fd.append('audio',new Blob(chunks,{type:'audio/webm'}),'rec.webm');
+    $('text').value='transcribing…';
+    const r=await fetch('/api/transcribe',{method:'POST',body:fd}).then(r=>r.json()).catch(()=>({text:''}));
+    $('text').value=r.text||'';
+  };
+  rec.start(); $('micBtn').classList.add('rec'); liveWave();
+};
+function liveWave(){const cv=$('live'),g=cv.getContext('2d'),d=new Uint8Array(an.frequencyBinCount);
+  const loop=()=>{an.getByteFrequencyData(d);g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#e5484d';const n=46,w=cv.width/n;
+    for(let i=0;i<n;i++){const v=d[(i*2)%d.length]/255;const h=Math.max(8,v*cv.height*.95);g.beginPath();g.roundRect(i*w+w*.3,cv.height/2-h/2,w*.4,h,6);g.fill()}
+    liveRaf=requestAnimationFrame(loop)};loop()}
+
+// ---- speaking ----
+$('speakBtn').onclick=async()=>{
+  const text=$('text').value.trim(); if(!text) return;
+  $('speakBtn').disabled=true; $('speakBtn').textContent='generating…';
+  const fd=new FormData(); fd.append('text',text); fd.append('lang',lang); fd.append('source','en'); fd.append('emotion',$('emo').value);
+  try{
+    const r=await fetch('/api/speak',{method:'POST',body:fd}); const j=await r.json();
+    if(!r.ok) throw new Error(j.detail||'error');
+    await play(j); loadHist();
+  }catch(e){$('warn').style.display='block';$('warn').textContent=e.message}
+  $('speakBtn').disabled=false; $('speakBtn').textContent='▶ SPEAK IN MY VOICE';
+};
+async function play(item){
+  const url='/out/'+item.file;
+  const ab=await fetch(url).then(r=>r.arrayBuffer());
+  buf=await new AudioContext().decodeAudioData(ab.slice(0));
+  $('said').textContent=(item.translated?`"${item.source_text}" → `:'')+item.text;
+  audio.src=url; audio.play(); cancelAnimationFrame(raf);
+  const loop=()=>{drawOut(audio.currentTime/(buf.duration||1));$('meta').innerHTML=`<b>▶ ${fmt(audio.currentTime)}</b> / ${fmt(buf.duration)} · ${LANGS[item.lang]} · my voice`;if(!audio.paused)raf=requestAnimationFrame(loop)};
+  audio.onplay=loop; loop();
+}
+function drawOut(p){const cv=$('out'),g=cv.getContext('2d'),data=buf.getChannelData(0),n=170,step=Math.floor(data.length/n),w=cv.width/n;g.clearRect(0,0,cv.width,cv.height);
+  for(let i=0;i<n;i++){let m=0;for(let j=0;j<step;j+=16)m=Math.max(m,Math.abs(data[i*step+j]||0));const h=Math.max(6,m*cv.height*.95);g.fillStyle=i/n<=p?'#57d38c':'#4b4b55';g.beginPath();g.roundRect(i*w+w*.25,cv.height/2-h/2,w*.5,h,4);g.fill()}}
+$('out').onclick=e=>{if(!buf)return;const r=$('out').getBoundingClientRect();audio.currentTime=(e.clientX-r.left)/r.width*buf.duration;audio.play()};
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+async function loadHist(){const h=await fetch('/api/history').then(r=>r.json());$('hist').innerHTML='';
+  h.forEach(it=>{const d=document.createElement('div');d.className='mono';d.innerHTML=`<span>${it.lang.toUpperCase()} · "${esc(it.text.slice(0,60))}${it.text.length>60?'…':''}"</span><span>${fmt(it.seconds)}</span>`;d.onclick=()=>play(it);$('hist').appendChild(d)})}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+init();
+</script>
+</body></html>

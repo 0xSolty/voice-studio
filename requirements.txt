@@ -1,0 +1,6 @@
+chatterbox-tts
+pywhispercpp
+argostranslate
+fastapi
+uvicorn
+python-multipart
